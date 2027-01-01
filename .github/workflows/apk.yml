@@ -1,0 +1,33 @@
+name: APK de teste
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Extrair o ZIP e gerar o APK
+        run: |
+          zip=$(ls AI_Agent*.zip | sort -V | tail -1)
+          unzip -q -o "$zip" -d src
+          d=src/AI_Agent_Studio/android/app/src/main/java/com/example/aiagentstudio/data
+          if [ ! -f $d/ApiConfig.kt ]; then
+            mkdir -p $d
+            printf 'package com.example.aiagentstudio.data\nobject ApiConfig {\n const val BASE_URL = "https://seu-servidor.exemplo"\n const val API_TOKEN = ""\n}\n' > $d/ApiConfig.kt
+          fi
+          cd src/AI_Agent_Studio/android
+          gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug
+          path: src/AI_Agent_Studio/android/app/build/outputs/apk/debug/*.apk
